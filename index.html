@@ -18,61 +18,12 @@
     <p class="countdown" id="countdown"></p>
   </header>
 
-  <main>
-    <section class="stats" aria-label="Summary">
-      <div class="stat"><span id="statMembers">0</span><label>Family</label></div>
-      <div class="stat"><span id="statGifts">0</span><label>Gifts</label></div>
-      <div class="stat"><span id="statDone">0</span><label>Bought</label></div>
-      <div class="stat"><span id="statSpent">$0</span><label>Spent</label></div>
-      <div class="stat"><span id="statBudget">$0</span><label>Budget</label></div>
-    </section>
-
-    <section class="add-member">
-      <form id="memberForm" autocomplete="off">
-        <button id="memberAvatarBtn" type="button" class="avatar avatar-pick" title="Choose how they look" aria-label="Choose avatar"></button>
-        <input id="memberName" type="text" placeholder="Add a family member…" maxlength="40" required />
-        <input id="memberBudget" type="number" min="0" step="1" placeholder="Budget ($)" />
-        <button type="submit" class="btn btn-red">+ Add to the list</button>
-      </form>
-      <div class="toolbar">
-        <input id="search" type="search" placeholder="🔍 Search gifts…" />
-        <button id="exportBtn" class="btn btn-ghost" type="button">⬇ Export</button>
-        <label class="btn btn-ghost" for="importFile">⬆ Import</label>
-        <input id="importFile" type="file" accept="application/json" hidden />
-      </div>
-    </section>
-
-    <section id="members" class="members"></section>
-
-    <p id="empty" class="empty">
-      Santa's bag is empty! Add your first family member above to start the list. ✨
-    </p>
+  <main id="app">
+    <p class="loading">Unwrapping your list… 🎁</p>
+    <noscript><p class="loading">Christmas Bag needs JavaScript turned on.</p></noscript>
   </main>
 
-  <footer>Made with ❤️ and a sprinkle of snow · Your list is saved in this browser</footer>
-
-  <template id="memberTpl">
-    <article class="card">
-      <div class="ribbon" aria-hidden="true"></div>
-      <header class="card-head">
-        <button class="avatar" type="button" title="Change how they look" aria-label="Change avatar"></button>
-        <div class="who">
-          <h2 class="name" title="Click to rename"></h2>
-          <div class="budget-line"></div>
-        </div>
-        <button class="icon-btn edit-budget" title="Set budget" type="button">💰</button>
-        <button class="icon-btn delete-member" title="Remove member" type="button">🗑️</button>
-      </header>
-      <div class="progress"><div class="bar"></div></div>
-      <ul class="gifts"></ul>
-      <form class="gift-form" autocomplete="off">
-        <input name="title" type="text" placeholder="Gift idea…" maxlength="80" required />
-        <input name="price" type="number" min="0" step="0.01" placeholder="$" />
-        <input name="link" type="text" inputmode="url" placeholder="Link (optional)" />
-        <button type="submit" class="btn btn-green">Add 🎁</button>
-      </form>
-    </article>
-  </template>
+  <footer>Made with ❤️ and a sprinkle of snow</footer>
 
   <dialog id="avatarDialog" class="avatar-dialog" aria-labelledby="avatarDialogTitle">
     <div class="dialog-inner">
@@ -95,9 +46,18 @@
     </div>
   </dialog>
 
+  <dialog id="noticeDialog" class="notice-dialog" aria-labelledby="noticeTitle">
+    <div class="dialog-inner">
+      <div class="notice-icon" aria-hidden="true"></div>
+      <h2 class="notice-title" id="noticeTitle"></h2>
+      <p class="notice-message"></p>
+      <button type="button" class="btn btn-red notice-ok">Got it</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="avatar.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

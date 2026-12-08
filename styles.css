@@ -237,7 +237,7 @@ button.avatar:hover { transform: scale(1.06); }
   gap: 0.4rem;
 }
 .gifts:empty::before {
-  content: "No gifts yet — what's on their wish list?";
+  content: attr(data-empty);
   color: var(--muted);
   font-style: italic;
   font-size: 0.9rem;
@@ -279,13 +279,13 @@ button.avatar:hover { transform: scale(1.06); }
   flex-shrink: 0;
 }
 
-/* Inline gift editor */
+/* Inline gift / wish editor */
 .gift.editing { background: #f7fbf8; border-color: var(--green); }
-.gift-edit-form { display: flex; flex-wrap: wrap; gap: 0.4rem; width: 100%; }
-.gift-edit-form input { padding: 0.4rem 0.6rem; }
-.gift-edit-form input[name="title"] { flex: 1 1 140px; }
-.gift-edit-form input[name="price"] { width: 80px; }
-.gift-edit-form input[name="link"] { flex: 1 1 100%; }
+.item-edit-form { display: flex; flex-wrap: wrap; gap: 0.4rem; width: 100%; }
+.item-edit-form input { padding: 0.4rem 0.6rem; }
+.item-edit-form input[name="title"] { flex: 1 1 140px; }
+.item-edit-form input[name="price"] { width: 80px; }
+.item-edit-form input[name="link"], .item-edit-form input[name="note"] { flex: 1 1 100%; }
 .edit-actions { display: flex; gap: 0.4rem; margin-left: auto; }
 .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.85rem; }
 
@@ -315,17 +315,18 @@ footer {
   position: fixed;
   left: 50%;
   bottom: 1.5rem;
-  transform: translate(-50%, 150%);
+  transform: translate(-50%, calc(100% + 2rem));
+  visibility: hidden;
   background: var(--red);
   color: #fff;
   padding: 0.7rem 1.2rem;
   border-radius: 99px;
   font-weight: 800;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  transition: transform 0.3s ease;
+  transition: transform 0.3s ease, visibility 0.3s;
   z-index: 10;
 }
-.toast.show { transform: translate(-50%, 0); }
+.toast.show { transform: translate(-50%, 0); visibility: visible; }
 
 /* ---------- Avatar builder ---------- */
 .avatar-dialog {
@@ -382,3 +383,143 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .lights, .card { animation: none; }
 }
+
+/* ======================================================================
+   Signed-in app: top bar, tabs, panels, wish lists, family
+   ====================================================================== */
+.loading { text-align: center; color: #fff; font-size: 1.2rem; margin: 3rem 0; }
+
+.panel {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  margin: 1rem 0;
+}
+.panel h2, .panel h3 { margin: 0 0 0.5rem; }
+.panel p { margin: 0.4rem 0 0.8rem; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.signin { max-width: 640px; margin: 1.5rem auto; border: 3px dashed var(--red); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+.status { min-height: 1.2em; font-weight: 600; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.subpanel { border: 2px solid #efe3d2; border-radius: 12px; padding: 0.9rem; }
+
+.row-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.row-form input:not([type]), .row-form input[type="email"], .row-form input[name="name"], .row-form input[name="me"], .row-form input[name="family"] { flex: 1 1 170px; }
+
+/* Top bar */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+  margin-top: 0.5rem;
+}
+.tb-family { font-weight: 800; font-size: 1.05rem; }
+.family-select { font-size: 1rem; padding: 0.3rem 0.5rem; }
+.year-nav { display: flex; align-items: center; gap: 0.4rem; }
+.year-nav .year { font-family: "Mountains of Christmas", cursive; font-size: 1.6rem; color: var(--gold); min-width: 9.5ch; text-align: center; }
+.me-chip { display: flex; align-items: center; gap: 0.55rem; }
+.me-chip span { display: flex; flex-direction: column; line-height: 1.15; }
+.me-chip small { opacity: 0.75; }
+.avatar-sm { width: 2.4rem; height: 2.4rem; font-size: 1.4rem; border-width: 2px; }
+.icon-btn.light { color: #fff; opacity: 0.85; }
+.icon-btn.light:hover { background: rgba(255, 255, 255, 0.15); }
+.btn-ghost.light { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+
+/* Tabs */
+.tabs { display: flex; gap: 0.4rem; margin: 1rem 0 0; flex-wrap: wrap; }
+.tab {
+  font: inherit;
+  font-weight: 800;
+  border: none;
+  border-radius: 12px 12px 0 0;
+  padding: 0.65rem 1.1rem;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+.tab:hover { background: rgba(255, 255, 255, 0.2); }
+.tab.active { background: var(--card); color: var(--red); }
+.view { border-top: 4px solid var(--card); padding-top: 0.25rem; }
+
+.banner {
+  background: rgba(242, 193, 78, 0.15);
+  border: 1px solid rgba(242, 193, 78, 0.5);
+  color: #fff3d1;
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+  margin: 1rem 0 0;
+}
+.toolbar.panel { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem; }
+.toolbar.panel input[type="search"] { flex: 1 1 220px; }
+.section-title { color: #fff; font-family: "Mountains of Christmas", cursive; font-size: 2rem; margin: 1.5rem 0 0; }
+
+/* Gifts & wishes */
+.caution {
+  display: inline-block;
+  margin-left: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #8a5a00;
+  background: #fff1c7;
+  border: 1px solid #f2c14e;
+  border-radius: 99px;
+  padding: 0.05rem 0.5rem;
+  white-space: nowrap;
+}
+.g-note { display: block; color: var(--muted); font-size: 0.8rem; }
+.planned { font-size: 0.78rem; font-weight: 800; color: var(--green-dark); white-space: nowrap; }
+.wish-card.mine { margin-top: 1rem; border: 3px dashed var(--gold); }
+.wish-form .note-input { flex: 1 1 100%; order: 4; }
+
+.wish-peek { margin: 0 0 0.75rem; background: #fffdf8; border: 1px dashed var(--gold); border-radius: 10px; padding: 0.4rem 0.6rem; }
+.wish-peek summary { cursor: pointer; font-weight: 800; color: #8a5a00; }
+.wish-mini { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-direction: column; gap: 0.35rem; }
+
+/* Family members */
+.member-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.member-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.9rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.member-row .who { display: flex; flex-direction: column; flex: 1 1 180px; min-width: 0; }
+.member-row .who small { color: var(--muted); overflow-wrap: anywhere; }
+.member-row.editing form { flex: 1; }
+.row-actions { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+a.btn { text-decoration: none; }
+.pill { font-size: 0.78rem; font-weight: 800; border-radius: 99px; padding: 0.2rem 0.6rem; white-space: nowrap; }
+.pill.ok { background: #d7f0e0; color: var(--green-dark); }
+.pill.wait { background: #fff1c7; color: #8a5a00; }
+.pill.none { background: #efe7db; color: var(--muted); }
+
+/* Notice dialog */
+.notice-dialog {
+  border: none;
+  border-radius: var(--radius);
+  padding: 0;
+  width: min(420px, 92vw);
+  background: var(--card);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.notice-dialog::backdrop { background: rgba(5, 20, 14, 0.7); }
+.notice-dialog .dialog-inner { padding: 1.5rem; }
+.notice-icon { font-size: 3rem; }
+.notice-title { margin: 0.25rem 0; font-family: "Mountains of Christmas", cursive; font-size: 2rem; color: var(--red); }
+
+.confetti { position: fixed; z-index: 20; pointer-events: none; font-size: 18px; }
