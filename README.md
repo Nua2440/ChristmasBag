@@ -4,7 +4,7 @@ A festive family gift list. Each Christmas gets its own lists, and family member
 
 - **Parents** share one gift plan, manage the family and invite people.
 - **Adults** (grandparents, aunts and uncles) get a private gift plan and can see everyone's wish lists.
-- **Kids** get a wish list and a secret gift list that only they can see. If a kid plans a gift that a parent has already planned for the same person, they get a "⚠️ Check with Mom" warning, without ever seeing the parents' list.
+- **Kids** get a wish list and a secret gift list that only they can see. If a kid plans a gift that a parent has already planned for the same person, they get a short "check with Mom first" note. It doesn't say what the parents have planned.
 - Nobody ever sees the gifts planned for them.
 
 The site is plain HTML, CSS and JavaScript (no build step), hosted on GitHub Pages. Sign-in and data live in Supabase; row level security in the database enforces who can see what (`supabase/migrations/`).

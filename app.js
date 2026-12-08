@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=5";
+import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=6";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -654,7 +654,7 @@ function giftRow(g, r) {
     h("span", { class: "g-icon", "aria-hidden": "true" }, giftIcon(g.title)),
     h("span", { class: "g-title" },
       link ? h("a", { href: link, target: "_blank", rel: "noopener noreferrer", title: link }, g.title + " ↗") : g.title,
-      g.caution_with && h("span", { class: "caution", title: "Someone may already have this one covered" }, `⚠️ Check with ${g.caution_with}`)
+      g.caution_with && h("span", { class: "caution", title: "Check before you buy this one" }, `⚠️ Ask ${g.caution_with} first`)
     ),
     h("span", { class: "g-price" }, g.price ? money(g.price) : ""),
     h("button", {
@@ -754,8 +754,8 @@ async function addGift(r, { title, price = 0, link = "", wish_id = null }) {
   if (ok && caution) {
     await notice({
       icon: "⚠️",
-      title: "Heads up!",
-      message: `Check with ${caution} about “${title}” for ${r.display_name} before you buy it. They might already have this one covered.`,
+      title: "Check first!",
+      message: `Before you buy this for ${r.display_name}, check with ${caution}.`,
     });
   }
   return ok;
