@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=4";
+import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=5";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -241,53 +241,76 @@ function avatarButton(av, { title, onclick, cls = "" } = {}) {
 const avatarDialog = $("#avatarDialog");
 let avatarDialogState = null;
 
+const AVATAR_SECTIONS = [...Avatar.SECTIONS, ["friends", "Festive friends"]];
+let avatarSection = "body"; // remembered between openings
+
 function openAvatarDialog(initial, onSave) {
   avatarDialogState = {
     current: initial && initial.emoji ? { ...Avatar.random(), emoji: initial.emoji } : Avatar.normalize(initial),
     onSave,
   };
+  if (initial && initial.emoji) avatarSection = "friends";
   renderAvatarDialog();
   avatarDialog.showModal();
 }
 
 function renderAvatarDialog() {
   const cur = avatarDialogState.current;
+  const { emoji, ...base } = cur;
   setAvatarContent($(".avatar-preview", avatarDialog), cur);
-  $(".avatar-groups", avatarDialog).replaceChildren(
-    ...Avatar.GROUPS.map((g) =>
-      h("div", { class: "avatar-group" },
-        h("span", { class: "group-label" }, g.label),
+
+  $(".avatar-sections", avatarDialog).replaceChildren(
+    ...AVATAR_SECTIONS.map(([id, label]) =>
+      h("button", {
+        type: "button", role: "tab", class: `sec-tab${avatarSection === id ? " active" : ""}`,
+        "aria-selected": String(avatarSection === id), dataset: { section: id },
+      }, label)
+    )
+  );
+
+  const groups = avatarSection === "friends"
+    ? [h("div", { class: "avatar-group" },
+        h("span", { class: "group-label" }, "Pick a festive friend instead"),
         h("div", { class: "opts" },
-          Object.entries(g.values).map(([value, info]) => {
-            const name = Array.isArray(info) ? info[0] : info;
-            const selected = !cur.emoji && cur[g.key] === value;
-            const b = h("button", {
-              type: "button", class: `opt opt-${g.type}${selected ? " selected" : ""}`,
-              title: name, "aria-label": `${g.label}: ${name}`, "aria-pressed": String(selected),
-              dataset: { key: g.key, value },
-            });
-            if (g.type === "swatch") b.style.background = info[1];
-            else {
-              const { emoji, ...base } = cur;
-              b.innerHTML = Avatar.svg({ ...base, [g.key]: value });
-              b.append(h("small", {}, name));
-            }
-            return b;
-          })
+          EMOJI_AVATARS.map((e) =>
+            h("button", { type: "button", class: `opt opt-emoji${cur.emoji === e ? " selected" : ""}`, dataset: { emoji: e }, "aria-label": e }, e)
+          )
         )
-      )
-    )
-  );
-  $(".emoji-opts", avatarDialog).replaceChildren(
-    ...EMOJI_AVATARS.map((e) =>
-      h("button", { type: "button", class: `opt opt-emoji${cur.emoji === e ? " selected" : ""}`, dataset: { emoji: e } }, e)
-    )
-  );
+      )]
+    : Avatar.GROUPS.filter((g) => g.section === avatarSection).map((g) =>
+        h("div", { class: "avatar-group" },
+          h("span", { class: "group-label" }, g.label),
+          h("div", { class: "opts" },
+            Object.entries(g.values).map(([value, info]) => {
+              const name = Array.isArray(info) ? info[0] : info;
+              const selected = !cur.emoji && cur[g.key] === value;
+              const b = h("button", {
+                type: "button", class: `opt opt-${g.type}${selected ? " selected" : ""}`,
+                title: name, "aria-label": `${g.label}: ${name}`, "aria-pressed": String(selected),
+                dataset: { key: g.key, value },
+              });
+              if (g.type === "swatch") b.style.background = info[1];
+              else {
+                // Hairstyle previews leave off any hat so the hair itself is visible. Whitelisted values only.
+                const look = g.section === "hair" ? { ...base, hat: "none" } : base;
+                b.innerHTML = Avatar.svg({ ...look, [g.key]: value }, { crop: g.crop });
+                b.append(h("small", {}, name));
+              }
+              return b;
+            })
+          )
+        )
+      );
+  $(".avatar-groups", avatarDialog).replaceChildren(...groups);
 }
 
 avatarDialog.addEventListener("click", (e) => {
   const opt = e.target.closest(".opt");
-  if (opt && opt.dataset.key) {
+  const tab = e.target.closest(".sec-tab");
+  if (tab) {
+    avatarSection = tab.dataset.section;
+    renderAvatarDialog();
+  } else if (opt && opt.dataset.key) {
     const { emoji, ...rest } = avatarDialogState.current;
     avatarDialogState.current = { ...rest, [opt.dataset.key]: opt.dataset.value };
     renderAvatarDialog();
