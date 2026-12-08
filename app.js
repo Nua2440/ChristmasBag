@@ -4,14 +4,106 @@
   const STORAGE_KEY = "christmasBag.v1";
   const STATUSES = ["idea", "bought", "wrapped"];
   const STATUS_LABEL = { idea: "💡 Idea", bought: "🛍️ Bought", wrapped: "🎁 Wrapped" };
+  const EMOJI_AVATARS = ["🎅", "🤶", "🧝", "⛄", "🦌", "🐶", "🐱", "🐰", "🐠", "🦜"];
+
+  // Gift name → icon. The first match wins, so more specific patterns come first.
+  const GIFT_ICONS = [
+    [/gift ?cards?|voucher|certificate/, "💳"],
+    [/video ?games?|xbox|playstation|\bps[45]\b|nintendo|\bswitch\b|controller|steam deck/, "🎮"],
+    [/board ?games?|card games?|monopoly|chess|\bdice\b/, "🎲"],
+    [/\bgames?\b/, "🎮"],
+    [/puzzle|rubik/, "🧩"],
+    [/lego|building (set|blocks)|\bblocks\b/, "🧱"],
+    [/teddy|plush|stuffed|\bbear\b|squishmallow/, "🧸"],
+    [/\bdolls?\b|barbie/, "🪆"],
+    [/\bbooks?\b|novel|kindle|e-?reader|cookbook|comic|manga|journal|diary/, "📚"],
+    [/headphone|earbud|airpod|earphone|headset/, "🎧"],
+    [/speaker|alexa|echo dot|sonos/, "🔊"],
+    [/laptop|computer|macbook|\bpc\b|chromebook/, "💻"],
+    [/keyboard|\bmouse\b/, "⌨️"],
+    [/phone|iphone|android|tablet|ipad/, "📱"],
+    [/watch|fitbit/, "⌚"],
+    [/camera|polaroid|gopro/, "📷"],
+    [/\btv\b|television|monitor|projector/, "📺"],
+    [/drone/, "🚁"],
+    [/guitar|ukulele|\bbass\b/, "🎸"],
+    [/piano|synth/, "🎹"],
+    [/\bdrums?\b/, "🥁"],
+    [/music|vinyl|\brecord|album|\bcds?\b/, "🎵"],
+    [/movie|film|dvd|blu-?ray/, "🎬"],
+    [/tickets?|concert|\bshow\b|theat/, "🎟️"],
+    [/\bbikes?\b|bicycle|scooter/, "🚲"],
+    [/skateboard/, "🛹"],
+    [/\bski(s|ing)?\b|snowboard|sled/, "🎿"],
+    [/soccer|football|basketball|baseball|\bballs?\b/, "⚽"],
+    [/golf/, "⛳"],
+    [/fishing|\brod\b/, "🎣"],
+    [/tent|camping|sleeping bag|hiking/, "🏕️"],
+    [/backpack|\bbag\b|purse|handbag|wallet/, "👜"],
+    [/yoga|\bgym\b|weights|dumbbell|fitness/, "🏋️"],
+    [/sweater|jumper|hoodie|jacket|\bcoat\b|cardigan/, "🧥"],
+    [/pajama|pyjama|\bpjs?\b|robe/, "🛌"],
+    [/shirt|\btee\b|blouse/, "👕"],
+    [/\bdress|gown/, "👗"],
+    [/jeans|pants|trousers|leggings/, "👖"],
+    [/\bsocks?\b/, "🧦"],
+    [/scarf/, "🧣"],
+    [/gloves?|mittens?/, "🧤"],
+    [/\bhat\b|beanie|\bcap\b/, "🧢"],
+    [/shoes?|sneakers?|boots?|slippers?|trainers/, "👟"],
+    [/sunglass|glasses/, "🕶️"],
+    [/\brings?\b|necklace|bracelet|earrings?|jewel|pendant/, "💍"],
+    [/perfume|cologne|fragrance/, "🧴"],
+    [/makeup|make-up|lipstick|mascara|nail polish|cosmetic/, "💄"],
+    [/candle/, "🕯️"],
+    [/\bspa\b|\bbath\b|skin ?care|lotion/, "🛁"],
+    [/plant|flower|succulent|bouquet/, "🪴"],
+    [/\bmug\b|coffee|\btea\b|espresso/, "☕"],
+    [/chocolate|candy|sweets|cookie|fudge|treats/, "🍫"],
+    [/wine|champagne|prosecco/, "🍷"],
+    [/beer|whisk|bourbon|liquor|\bgin\b|vodka|\brum\b/, "🥃"],
+    [/kitchen|\bpans?\b|\bpot\b|blender|air fryer|mixer|knife|knives|\bcook/, "🍳"],
+    [/\btools?\b|drill|wrench|screwdriver/, "🔧"],
+    [/\bart\b|paint|sketch|crayon|marker|pencil/, "🎨"],
+    [/craft|knit|yarn|\bsew/, "🧶"],
+    [/blanket|pillow|\bthrow\b/, "🛋️"],
+    [/\bcars?\b|truck|train/, "🚗"],
+    [/\bdino/, "🦖"],
+    [/robot/, "🤖"],
+    [/telescope|science|microscope/, "🔭"],
+    [/money|cash/, "💵"],
+    [/\bdog\b|puppy|\bcat\b|kitten|\bpet\b/, "🐾"],
+    [/subscription|membership/, "🗓️"],
+    [/\btrip\b|travel|vacation|flight/, "✈️"],
+    [/\btoys?\b/, "🧸"],
+  ];
+  const giftIcon = (title) => {
+    const t = title.toLowerCase();
+    const hit = GIFT_ICONS.find(([re]) => re.test(t));
+    return hit ? hit[1] : "🎁";
+  };
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const money = (n) =>
     "$" + (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
+  // Accepts "amazon.com/thing" as well as full URLs; returns "" if it isn't a usable web link.
+  function normalizeLink(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try {
+      const u = new URL(v);
+      return u.hostname.includes(".") ? u.href : "";
+    } catch {
+      return "";
+    }
+  }
+
   // ---------- State ----------
   let state = load();
+  let editing = null; // { memberId, giftId } of the gift being edited inline
 
   function load() {
     try {
@@ -32,6 +124,128 @@
 
   const findMember = (id) => state.members.find((m) => m.id === id);
 
+  // ---------- Avatars ----------
+  // A member has either `avatar` (illustrated, from the builder) or `emoji`.
+  function setAvatarContent(el, av) {
+    if (av && av.emoji) {
+      el.textContent = av.emoji;
+      el.classList.add("is-emoji");
+    } else {
+      el.innerHTML = Avatar.svg(av); // built only from whitelisted option values
+      el.classList.remove("is-emoji");
+    }
+  }
+  const memberAvatar = (m) => (m.avatar ? m.avatar : { emoji: m.emoji || "🎅" });
+
+  const dialog = $("#avatarDialog");
+  let dialogState = null; // { current, onSave }
+
+  function openAvatarDialog(initial, onSave) {
+    dialogState = {
+      current: initial.emoji ? { ...Avatar.random(), emoji: initial.emoji } : Avatar.normalize(initial),
+      onSave,
+    };
+    renderAvatarDialog();
+    dialog.showModal();
+  }
+
+  function renderAvatarDialog() {
+    const cur = dialogState.current;
+    setAvatarContent($(".avatar-preview", dialog), cur);
+
+    const groupsEl = $(".avatar-groups", dialog);
+    groupsEl.replaceChildren();
+    for (const g of Avatar.GROUPS) {
+      const row = document.createElement("div");
+      row.className = "avatar-group";
+      const label = document.createElement("span");
+      label.className = "group-label";
+      label.textContent = g.label;
+      const opts = document.createElement("div");
+      opts.className = "opts";
+      for (const [value, info] of Object.entries(g.values)) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `opt opt-${g.type}`;
+        b.dataset.key = g.key;
+        b.dataset.value = value;
+        const name = Array.isArray(info) ? info[0] : info;
+        b.title = name;
+        b.setAttribute("aria-label", `${g.label}: ${name}`);
+        const selected = !cur.emoji && cur[g.key] === value;
+        b.classList.toggle("selected", selected);
+        b.setAttribute("aria-pressed", String(selected));
+        if (g.type === "swatch") {
+          b.style.background = info[1];
+        } else {
+          const { emoji, ...base } = cur;
+          b.innerHTML = Avatar.svg({ ...base, [g.key]: value });
+          const cap = document.createElement("small");
+          cap.textContent = name;
+          b.append(cap);
+        }
+        opts.append(b);
+      }
+      row.append(label, opts);
+      groupsEl.append(row);
+    }
+
+    const emojiRow = $(".emoji-opts", dialog);
+    emojiRow.replaceChildren(
+      ...EMOJI_AVATARS.map((e) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "opt opt-emoji";
+        b.dataset.emoji = e;
+        b.textContent = e;
+        b.classList.toggle("selected", cur.emoji === e);
+        return b;
+      })
+    );
+  }
+
+  dialog.addEventListener("click", (e) => {
+    const opt = e.target.closest(".opt");
+    if (opt && opt.dataset.key) {
+      const { emoji, ...rest } = dialogState.current;
+      dialogState.current = { ...rest, [opt.dataset.key]: opt.dataset.value };
+      renderAvatarDialog();
+    } else if (opt && opt.dataset.emoji) {
+      dialogState.current = { ...dialogState.current, emoji: opt.dataset.emoji };
+      renderAvatarDialog();
+    } else if (e.target.matches(".avatar-random")) {
+      dialogState.current = Avatar.random();
+      renderAvatarDialog();
+    } else if (e.target.matches(".avatar-cancel")) {
+      dialog.close();
+    } else if (e.target.matches(".avatar-save")) {
+      const cur = dialogState.current;
+      dialogState.onSave(cur.emoji ? { emoji: cur.emoji } : Avatar.normalize(cur));
+      dialog.close();
+    } else if (e.target === dialog) {
+      dialog.close(); // clicked the backdrop
+    }
+  });
+
+  function applyAvatarToMember(m, av) {
+    if (av.emoji) {
+      m.emoji = av.emoji;
+      delete m.avatar;
+    } else {
+      m.avatar = av;
+      delete m.emoji;
+    }
+  }
+
+  // Avatar picked for the next member added
+  let pendingAvatar = Avatar.random();
+  const pendingBtn = $("#memberAvatarBtn");
+  const showPending = () => setAvatarContent(pendingBtn, pendingAvatar);
+  pendingBtn.addEventListener("click", () =>
+    openAvatarDialog(pendingAvatar, (av) => { pendingAvatar = av; showPending(); })
+  );
+  showPending();
+
   // ---------- Rendering ----------
   const membersEl = $("#members");
   const tpl = $("#memberTpl");
@@ -47,7 +261,7 @@
     const node = tpl.content.firstElementChild.cloneNode(true);
     node.dataset.id = m.id;
 
-    $(".avatar", node).textContent = m.emoji;
+    setAvatarContent($(".avatar", node), memberAvatar(m));
     $(".name", node).textContent = m.name;
 
     const spent = spentFor(m);
@@ -68,9 +282,24 @@
       $(".progress", node).style.visibility = "hidden";
     }
 
-    $(".gifts", node).replaceChildren(...m.gifts.map((g) => renderGift(g)));
+    $(".gifts", node).replaceChildren(
+      ...m.gifts.map((g) =>
+        editing && editing.memberId === m.id && editing.giftId === g.id ? renderGiftEditor(g) : renderGift(g)
+      )
+    );
     return node;
   }
+
+  const iconButton = (action, title, text) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "icon-btn";
+    b.dataset.action = action;
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.textContent = text;
+    return b;
+  };
 
   function renderGift(g) {
     const li = document.createElement("li");
@@ -84,14 +313,21 @@
     status.title = "Click to change status";
     status.textContent = STATUS_LABEL[g.status];
 
+    const icon = document.createElement("span");
+    icon.className = "g-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = giftIcon(g.title);
+
     const title = document.createElement("span");
     title.className = "g-title";
-    if (g.link && /^https?:\/\//i.test(g.link)) {
+    const link = normalizeLink(g.link);
+    if (link) {
       const a = document.createElement("a");
-      a.href = g.link;
+      a.href = link;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
-      a.textContent = g.title;
+      a.textContent = g.title + " ↗";
+      a.title = link;
       title.append(a);
     } else {
       title.textContent = g.title;
@@ -101,14 +337,34 @@
     price.className = "g-price";
     price.textContent = g.price ? money(g.price) : "";
 
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "icon-btn";
-    del.dataset.action = "delete-gift";
-    del.title = "Remove gift";
-    del.textContent = "✖";
+    li.append(
+      status, icon, title, price,
+      iconButton("edit-gift", "Edit gift", "✏️"),
+      iconButton("delete-gift", "Remove gift", "✖")
+    );
+    return li;
+  }
 
-    li.append(status, title, price, del);
+  function renderGiftEditor(g) {
+    const li = document.createElement("li");
+    li.className = "gift editing";
+    li.dataset.giftId = g.id;
+
+    const form = document.createElement("form");
+    form.className = "gift-edit-form";
+    form.autocomplete = "off";
+    form.innerHTML = `
+      <input name="title" type="text" maxlength="80" required aria-label="Gift name" />
+      <input name="price" type="number" min="0" step="0.01" placeholder="$" aria-label="Price" />
+      <input name="link" type="text" inputmode="url" placeholder="Paste a link…" aria-label="Link" />
+      <div class="edit-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-edit">Cancel</button>
+        <button type="submit" class="btn btn-green btn-sm">Save</button>
+      </div>`;
+    form.elements.title.value = g.title;
+    form.elements.price.value = g.price || "";
+    form.elements.link.value = g.link || "";
+    li.append(form);
     return li;
   }
 
@@ -148,36 +404,69 @@
     e.preventDefault();
     const name = $("#memberName").value.trim();
     if (!name) return;
-    state.members.push({
+    const m = {
       id: uid(),
       name,
-      emoji: $("#memberEmoji").value,
       budget: Math.max(0, Number($("#memberBudget").value) || 0),
       gifts: [],
-    });
+    };
+    applyAvatarToMember(m, pendingAvatar);
+    state.members.push(m);
     e.target.reset();
+    pendingAvatar = Avatar.random();
+    showPending();
     commit();
     toast(`${name} joined the nice list! 🎅`);
     $("#memberName").focus();
   });
 
+  function focusCardField(memberId, selector) {
+    const el = $(`.card[data-id="${memberId}"] ${selector}`);
+    if (el) el.focus();
+  }
+
   membersEl.addEventListener("submit", (e) => {
-    if (!e.target.matches(".gift-form")) return;
-    e.preventDefault();
     const form = e.target;
     const m = findMember(form.closest(".card").dataset.id);
-    const title = form.elements.title.value.trim();
-    if (!title) return;
-    m.gifts.push({
-      id: uid(),
-      title,
-      price: Math.max(0, Number(form.elements.price.value) || 0),
-      link: form.elements.link.value.trim(),
-      status: "idea",
-    });
-    commit();
-    const newForm = $(`.card[data-id="${m.id}"] .gift-form`);
-    newForm && newForm.elements.title.focus();
+
+    if (form.matches(".gift-form")) {
+      e.preventDefault();
+      const title = form.elements.title.value.trim();
+      if (!title) return;
+      m.gifts.push({
+        id: uid(),
+        title,
+        price: Math.max(0, Number(form.elements.price.value) || 0),
+        link: normalizeLink(form.elements.link.value),
+        status: "idea",
+      });
+      commit();
+      focusCardField(m.id, '.gift-form input[name="title"]');
+    } else if (form.matches(".gift-edit-form")) {
+      e.preventDefault();
+      const g = m.gifts.find((x) => x.id === form.closest(".gift").dataset.giftId);
+      const title = form.elements.title.value.trim();
+      if (!g || !title) return;
+      const rawLink = form.elements.link.value.trim();
+      const link = normalizeLink(rawLink);
+      if (rawLink && !link) {
+        toast("That link doesn't look right — try copying it again 🔗");
+        form.elements.link.focus();
+        return;
+      }
+      g.title = title;
+      g.price = Math.max(0, Number(form.elements.price.value) || 0);
+      g.link = link;
+      editing = null;
+      commit();
+    }
+  });
+
+  membersEl.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && e.target.closest(".gift-edit-form")) {
+      editing = null;
+      render();
+    }
   });
 
   membersEl.addEventListener("click", (e) => {
@@ -186,8 +475,9 @@
     const m = findMember(card.dataset.id);
     const giftLi = e.target.closest(".gift");
     const g = giftLi && m.gifts.find((x) => x.id === giftLi.dataset.giftId);
+    const action = e.target.closest("[data-action]")?.dataset.action;
 
-    if (e.target.matches('[data-action="cycle"]') && g) {
+    if (action === "cycle" && g) {
       g.status = STATUSES[(STATUSES.indexOf(g.status) + 1) % STATUSES.length];
       commit();
       if (g.status === "wrapped") {
@@ -196,24 +486,31 @@
           toast(`All of ${m.name}'s gifts are wrapped! 🎉`);
         }
       }
-    } else if (e.target.matches('[data-action="delete-gift"]') && g) {
+    } else if (action === "delete-gift" && g) {
       m.gifts = m.gifts.filter((x) => x !== g);
+      if (editing && editing.giftId === g.id) editing = null;
       commit();
-    } else if (e.target.matches(".delete-member")) {
+    } else if (action === "edit-gift" && g) {
+      editing = { memberId: m.id, giftId: g.id };
+      render();
+      // Jump straight to the link box when there isn't one yet; otherwise the name.
+      focusCardField(m.id, `.gift-edit-form input[name="${g.link ? "title" : "link"}"]`);
+    } else if (action === "cancel-edit") {
+      editing = null;
+      render();
+    } else if (e.target.closest(".delete-member")) {
       if (confirm(`Remove ${m.name} and all ${m.gifts.length} of their gifts?`)) {
         state.members = state.members.filter((x) => x !== m);
         commit();
       }
-    } else if (e.target.matches(".edit-budget")) {
+    } else if (e.target.closest(".edit-budget")) {
       const v = prompt(`Budget for ${m.name} ($):`, m.budget || "");
       if (v !== null) {
         m.budget = Math.max(0, Number(v) || 0);
         commit();
       }
-    } else if (e.target.matches(".avatar")) {
-      const opts = [...$("#memberEmoji").options].map((o) => o.value);
-      m.emoji = opts[(opts.indexOf(m.emoji) + 1) % opts.length];
-      commit();
+    } else if (e.target.closest(".avatar")) {
+      openAvatarDialog(memberAvatar(m), (av) => { applyAvatarToMember(m, av); commit(); });
     } else if (e.target.matches(".name")) {
       startRename(e.target, m);
     }
@@ -253,20 +550,25 @@
       const data = JSON.parse(await file.text());
       if (!data || !Array.isArray(data.members)) throw new Error("bad format");
       state = {
-        members: data.members.map((m) => ({
-          id: String(m.id || uid()),
-          name: String(m.name || "Someone").slice(0, 40),
-          emoji: String(m.emoji || "🎅"),
-          budget: Math.max(0, Number(m.budget) || 0),
-          gifts: (Array.isArray(m.gifts) ? m.gifts : []).map((g) => ({
-            id: String(g.id || uid()),
-            title: String(g.title || "Gift").slice(0, 80),
-            price: Math.max(0, Number(g.price) || 0),
-            link: String(g.link || ""),
-            status: STATUSES.includes(g.status) ? g.status : "idea",
-          })),
-        })),
+        members: data.members.map((m) => {
+          const member = {
+            id: String(m.id || uid()),
+            name: String(m.name || "Someone").slice(0, 40),
+            budget: Math.max(0, Number(m.budget) || 0),
+            gifts: (Array.isArray(m.gifts) ? m.gifts : []).map((g) => ({
+              id: String(g.id || uid()),
+              title: String(g.title || "Gift").slice(0, 80),
+              price: Math.max(0, Number(g.price) || 0),
+              link: normalizeLink(g.link),
+              status: STATUSES.includes(g.status) ? g.status : "idea",
+            })),
+          };
+          if (m.avatar && typeof m.avatar === "object") member.avatar = Avatar.normalize(m.avatar);
+          else member.emoji = String(m.emoji || "🎅").slice(0, 16);
+          return member;
+        }),
       };
+      editing = null;
       commit();
       toast("List imported! 📜");
     } catch {
