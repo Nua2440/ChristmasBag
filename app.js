@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
+import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=4";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -318,13 +318,10 @@ async function boot() {
   }
   showLoading();
   await sb.rpc("cb_claim_invites"); // join any family that invited this email
-  const { data, error } = await sb
-    .from("cb_members")
-    // Name the link explicitly: wishes, gifts and budgets also connect members to families.
-    .select("family_id, cb_families!cb_members_family_id_fkey(id, name)")
-    .eq("user_id", S.session.user.id);
+  // The database only returns families you belong to, so no join is needed.
+  const { data, error } = await sb.from("cb_families").select("id, name").order("created_at");
   if (error) return renderError(error);
-  S.families = data.map((r) => r.cb_families).filter(Boolean);
+  S.families = data;
   if (!S.families.length) return renderOnboarding();
   const saved = localStorage.getItem(FAMILY_KEY);
   S.family = S.families.find((f) => f.id === saved) || S.families[0];
