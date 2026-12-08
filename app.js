@@ -320,7 +320,8 @@ async function boot() {
   await sb.rpc("cb_claim_invites"); // join any family that invited this email
   const { data, error } = await sb
     .from("cb_members")
-    .select("family_id, cb_families(id, name)")
+    // Name the link explicitly: wishes, gifts and budgets also connect members to families.
+    .select("family_id, cb_families!cb_members_family_id_fkey(id, name)")
     .eq("user_id", S.session.user.id);
   if (error) return renderError(error);
   S.families = data.map((r) => r.cb_families).filter(Boolean);
