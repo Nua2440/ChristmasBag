@@ -344,7 +344,16 @@ footer {
 .avatar-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 1.25rem; }
 .dialog-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
 .dialog-head h2 { margin: 0 0 0.4rem; font-family: "Mountains of Christmas", cursive; font-size: 1.9rem; color: var(--red); }
-.avatar-preview { width: 96px; height: 96px; font-size: 4rem; cursor: default; }
+.avatar-preview { width: 132px; height: 132px; font-size: 5rem; cursor: default; border-width: 4px; }
+.avatar-sections { display: flex; flex-wrap: wrap; gap: 0.35rem; border-bottom: 2px solid #eadcc8; padding-bottom: 0.5rem; margin-bottom: 0.25rem; }
+.sec-tab {
+  font: inherit; font-weight: 800; font-size: 0.9rem;
+  border: 2px solid #e6d9c6; background: #fff; color: var(--ink);
+  border-radius: 99px; padding: 0.3rem 0.85rem; cursor: pointer;
+}
+.sec-tab:hover { border-color: var(--green); }
+.sec-tab.active { background: var(--green); border-color: var(--green); color: #fff; }
+.avatar-groups { min-height: 300px; }
 .avatar-group { margin: 0.6rem 0; }
 .group-label { display: block; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.3rem; }
 .opts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -359,11 +368,11 @@ footer {
 }
 .opt:hover { transform: translateY(-2px); }
 .opt.selected { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
-.opt-preview { width: 58px; display: flex; flex-direction: column; align-items: center; padding: 2px 2px 3px; background: #dff0f7; }
-.opt-preview svg { width: 44px; height: 44px; border-radius: 50%; }
+.opt-preview { width: 72px; display: flex; flex-direction: column; align-items: center; padding: 3px 3px 4px; background: #fff; }
+.opt-preview svg { width: 62px; height: 62px; border-radius: 50%; }
 .opt-preview small { font-size: 0.65rem; font-weight: 700; color: var(--ink); }
-.opt-swatch { width: 32px; height: 32px; border-radius: 50%; }
-.opt-emoji { width: 42px; height: 42px; font-size: 1.5rem; }
+.opt-swatch { width: 36px; height: 36px; border-radius: 50%; }
+.opt-emoji { width: 56px; height: 56px; font-size: 2rem; }
 .dialog-actions {
   position: sticky;
   bottom: 0;
