@@ -16,6 +16,7 @@ The site is plain HTML, CSS and JavaScript (no build step), hosted on GitHub Pag
 | `index.html`, `styles.css` | Page and styles |
 | `app.js` | The app: sign-in, yearly lists, gift plans, wish lists, family and invites |
 | `avatar.js` | Avatar builder (age, size, skin tone, hair, extras) |
+| `scene.js` | Winter background: sledding hill, cabin, and a frozen pond with a hockey game |
 | `config.js` | Supabase project URL and publishable key (safe to be public) |
 | `supabase/migrations/` | Database tables, privacy rules and functions |
 
